@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#294dc4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Finance">
+  <meta name="description" content="Personal finance management for income, expenses, wallets and savings.">
+  <title>Personal Finance Manager</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/finance-mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div id="app" aria-live="polite">
+    <div class="boot-screen"><span class="brand-mark" aria-label="Personal finance"><img src="./assets/finance-mark.svg" alt=""></span><p>Personal Finance</p><span class="spinner"></span></div>
+  </div>
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <script type="module">
+    // Install/activate the service worker before importing Firebase modules so
+    // Firebase SDK modules can be cached for later launches when first downloaded successfully.
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      window.__kwInstallPrompt = event;
+    });
+    if ('serviceWorker' in navigator) {
+      try {
+        await navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' });
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((resolve) => setTimeout(resolve, 2500))
+        ]);
+      } catch (error) {
+        console.warn('[PWA] Service worker is unavailable; continuing online.', error);
+      }
+    }
+    try {
+      await import('./js/app.js?v=kw-2026-12-25.22');
+    } catch (error) {
+      console.error('[Ka Warqabe] App startup failed:', error);
+      const firebaseUnavailable = error?.code === 'app/firebase-sdk-unavailable' || /firebase|esm\.sh|gstatic/i.test(String(error?.message || ''));
+      const title = firebaseUnavailable ? 'Unable to connect to secure services' : 'The app could not start';
+      const message = firebaseUnavailable
+        ? 'The Firebase SDK could not be reached. Check your internet connection, DNS settings, or firewall, then reload the app. Your financial data has not been changed.'
+        : 'A required app file could not be loaded. Confirm that the project folder is served from its own root and reload the page.';
+      const details = error?.providerErrors?.join('\n') || error?.message || 'Unknown startup error';
+      const target = document.getElementById('app');
+      target.innerHTML = `<main class="startup-error"><div class="startup-error-card"><span class="startup-error-mark">KW</span><h1>${title}</h1><p>${message}</p><details><summary>Technical details</summary><pre></pre></details><button class="startup-retry" type="button">Try again</button></div></main>`;
+      target.querySelector('pre').textContent = details;
+      target.querySelector('.startup-retry').addEventListener('click', () => location.reload());
+    }
+  </script>
+</body>
+</html>

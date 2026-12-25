@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Server-only login index and throttle records. Cloud Functions Admin SDK bypasses client rules.
+    match /phoneLoginAliases/{aliasId} { allow read, write: if false; }
+    match /phoneLoginRateLimits/{limitId} { allow read, write: if false; }
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function activeWallet(uid, walletId) {
+      let walletPath = /databases/$(database)/documents/users/$(uid)/wallets/$(walletId);
+      return exists(walletPath) && get(walletPath).data.status == 'active';
+    }
+
+    function validWallet(uid) {
+      return request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.openingBalance is number
+        && request.resource.data.icon is string
+        && request.resource.data.status in ['active', 'archived'];
+    }
+
+    function validTransaction(uid) {
+      return request.resource.data.uid == uid
+        && request.resource.data.type in ['income', 'expense']
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.category is string
+        && request.resource.data.walletId is string
+        && (request.resource.data.status == 'deleted' || activeWallet(uid, request.resource.data.walletId))
+        && request.resource.data.date is string
+        && request.resource.data.time is string
+        && request.resource.data.status in ['active', 'deleted'];
+    }
+
+    function validTransfer(uid) {
+      return request.resource.data.uid == uid
+        && request.resource.data.fromWalletId is string
+        && request.resource.data.toWalletId is string
+        && request.resource.data.fromWalletId != request.resource.data.toWalletId
+        && (request.resource.data.status == 'deleted' || (activeWallet(uid, request.resource.data.fromWalletId) && activeWallet(uid, request.resource.data.toWalletId)))
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.fee is number
+        && request.resource.data.fee >= 0
+        && request.resource.data.date is string
+        && request.resource.data.status in ['active', 'deleted'];
+    }
+
+    function validBudget(uid) {
+      return request.resource.data.uid == uid
+        && request.resource.data.category is string
+        && request.resource.data.month is string
+        && request.resource.data.limitAmount is number
+        && request.resource.data.limitAmount > 0
+        && request.resource.data.status in ['active', 'deleted'];
+    }
+
+    function validDebt(uid) {
+      return request.resource.data.uid == uid
+        && request.resource.data.direction in ['owed_to_me', 'i_owe']
+        && request.resource.data.personName is string
+        && request.resource.data.personName.size() > 0
+        && request.resource.data.originalAmount is number
+        && request.resource.data.originalAmount > 0
+        && request.resource.data.repaidAmount is number
+        && request.resource.data.repaidAmount >= 0
+        && request.resource.data.remainingAmount is number
+        && request.resource.data.remainingAmount >= 0
+        && request.resource.data.remainingAmount <= request.resource.data.originalAmount
+        && request.resource.data.status in ['active', 'deleted'];
+    }
+
+    match /users/{uid} {
+      allow get, create, update: if owner(uid);
+      allow list, delete: if false;
+
+      match /wallets/{walletId} {
+        allow read: if owner(uid);
+        allow create, update: if owner(uid) && validWallet(uid);
+        allow delete: if owner(uid);
+      }
+
+      match /transactions/{transactionId} {
+        allow read: if owner(uid);
+        allow create, update: if owner(uid) && validTransaction(uid);
+        allow delete: if owner(uid);
+      }
+
+      match /transfers/{transferId} {
+        allow read: if owner(uid);
+        allow create, update: if owner(uid) && validTransfer(uid);
+        allow delete: if owner(uid);
+      }
+
+      match /budgets/{budgetId} {
+        allow read: if owner(uid);
+        allow create, update: if owner(uid) && validBudget(uid);
+        allow delete: if owner(uid);
+      }
+
+      match /debts/{debtId} {
+        allow read: if owner(uid);
+        allow create, update: if owner(uid) && validDebt(uid);
+        allow delete: if owner(uid);
+
+        match /payments/{paymentId} {
+          allow read: if owner(uid);
+          allow create: if owner(uid)
+            && request.resource.data.amount is number
+            && request.resource.data.amount > 0
+            && request.resource.data.walletId is string
+            && request.resource.data.transactionId is string
+            && request.resource.data.date is string;
+          allow update, delete: if owner(uid);
+        }
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if owner(uid);
+        allow create: if owner(uid)
+          && request.resource.data.title is string
+          && request.resource.data.message is string
+          && request.resource.data.read == false;
+        allow update, delete: if owner(uid);
+      }
+
+      match /auditLogs/{auditId} {
+        allow read, create: if owner(uid);
+        allow update, delete: if false;
+      }
+
+      // User-owned productivity records. Each account can only manage its own data.
+      match /recurringTransactions/{recordId} {
+        allow read, create, update, delete: if owner(uid);
+      }
+      match /billReminders/{recordId} {
+        allow read, create, update, delete: if owner(uid);
+      }
+      match /walletReconciliations/{recordId} {
+        allow read, create: if owner(uid);
+        allow update, delete: if false;
+      }
+
+      match /settings/{settingId} {
+        allow read, create, update, delete: if owner(uid);
+      }
+    }
+  }
+}

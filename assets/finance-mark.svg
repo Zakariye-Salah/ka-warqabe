@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Personal finance">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f8cff"/><stop offset="1" stop-color="#294dc4"/></linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9d8ff"/></linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="34" fill="url(#bg)"/>
+  <path d="M27 46.5c0-6.9 5.6-12.5 12.5-12.5H91c5.5 0 10 4.5 10 10v43c0 6.9-5.6 12.5-12.5 12.5h-49C32.6 99.5 27 93.9 27 87V46.5Z" fill="#fff" opacity=".18"/>
+  <path d="M37 43h49.5c5.2 0 9.5 4.3 9.5 9.5V83c0 5.2-4.3 9.5-9.5 9.5h-49C31.7 92.5 27 87.8 27 82V53c0-5.5 4.5-10 10-10Z" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M29 55h65" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+  <circle cx="78" cy="72" r="10" fill="url(#coin)"/>
+  <path d="M74.5 72h7M78 68.5v7" stroke="#3154c5" stroke-width="2.7" stroke-linecap="round"/>
+  <path d="M38 80.5 52 70l10 7 20-21" fill="none" stroke="#bff7e2" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M73.5 56H82v8.5" fill="none" stroke="#bff7e2" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

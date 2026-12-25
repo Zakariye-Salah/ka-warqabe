@@ -1,0 +1,9 @@
+{
+  "name": "personal-finance-manager",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/finance-smoke.test.mjs",
+    "check": "node --check js/app.js && node --check js/auth.js && node --check js/calculations.js && node --check js/data.js && node --check js/device-accounts.js && node --check js/device-avatar.js && node --check js/firebase.js && node --check js/firebase-sdk.js && node --check js/icons.js && node --check js/i18n.js && node --check js/offline-cache.js && node --check js/password-policy.js && node --check js/ui.js && node --check js/views.js && node --check js/xlsx-export.js && node --check js/xlsx-import.js && node --check service-worker.js && node --check functions/index.js"
+  }
+}
